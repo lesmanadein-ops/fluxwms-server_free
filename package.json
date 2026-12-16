@@ -1,0 +1,13 @@
+{
+  "name": "fluxwms-server-apk",
+  "version": "1.0.118",
+  "private": true,
+  "description": "FluxWMS Dedicated Android Server APK",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

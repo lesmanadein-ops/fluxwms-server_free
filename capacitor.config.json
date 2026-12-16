@@ -1,0 +1,8 @@
+{
+  "appId": "com.fluxwms.server",
+  "appName": "FluxWMS Server",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http"
+  }
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FluxWMS Server v118</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;background:#0b1020;color:#e2e8f0;padding:16px}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800}
+.on{background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+.off{background:#3f1d2b;color:#fda4af;border:1px solid #f43f5e}
+label{display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px}
+input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:12px;font-family:monospace}
+button{width:100%;padding:12px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer}
+.btn-start{background:#10b981;color:#052e16}
+.btn-stop{background:#ef4444;color:#fff}
+.btn-sec{background:#1e293b;color:#93c5fd;border:1px solid #334155;font-size:12px;padding:9px}
+.ipbox{background:#0f172a;border:1px dashed #38bdf8;border-radius:10px;padding:10px;font-family:monospace;font-size:13px;color:#38bdf8;text-align:center;font-weight:700}
+.logs{background:#020617;border:1px solid #1e293b;border-radius:10px;padding:10px;font-family:monospace;font-size:10px;color:#94a3b8;height:180px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card row">
+    <div>
+      <div style="font-size:16px;font-weight:900">🖥️ FluxWMS Server</div>
+      <div style="font-size:11px;color:#94a3b8">v118 • Rust + Neon PostgreSQL</div>
+    </div>
+    <span id="stBadge" class="badge off">MATI</span>
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div>
+      <label>Alamat Server untuk HP Staf (APK FluxWMS)</label>
+      <div id="ipBox" class="ipbox" onclick="copyIp()">http://127.0.0.1:8080</div>
+      <div style="font-size:10px;color:#64748b;margin-top:4px;text-align:center">Tap alamat di atas untuk menyalin. Di HP ini sendiri pakai http://127.0.0.1:8080</div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div>
+      <label>DATABASE_URL (Neon PostgreSQL)</label>
+      <input id="dbUrl" type="password" placeholder="postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require">
+    </div>
+    <div>
+      <label>WMS_ACCESS_KEY (Opsional / Kunci Akses Server)</label>
+      <input id="accKey" type="password" placeholder="Kosongkan jika tidak pakai kunci">
+    </div>
+    <div>
+      <label>Port Server</label>
+      <input id="portIn" type="number" value="8080">
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-start" onclick="startSrv()">▶ Start Server</button>
+      <button class="btn-stop" onclick="stopSrv()">⏹ Stop Server</button>
+    </div>
+    <button id="batBtn" class="btn-sec" onclick="fixBattery()">🔋 Matikan Optimasi Baterai (Wajib agar tidak tidur)</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px">
+      <label style="margin:0">Log Server</label>
+      <button onclick="refreshStatus()" style="width:auto;padding:4px 10px;font-size:10px" class="btn-sec">🔄 Refresh</button>
+    </div>
+    <div id="logBox" class="logs">Menunggu status server...</div>
+  </div>
+</div>
+
+<script>
+const K_DB='flux_srv_db', K_KEY='flux_srv_key', K_PORT='flux_srv_port';
+function P(){ return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FluxServer; }
+function loadSaved(){
+  try{
+    document.getElementById('dbUrl').value = localStorage.getItem(K_DB) || '';
+    document.getElementById('accKey').value = localStorage.getItem(K_KEY) || '';
+    document.getElementById('portIn').value = localStorage.getItem(K_PORT) || '8080';
+  }catch(_){}
+}
+function saveInputs(){
+  try{
+    localStorage.setItem(K_DB, document.getElementById('dbUrl').value.trim());
+    localStorage.setItem(K_KEY, document.getElementById('accKey').value.trim());
+    localStorage.setItem(K_PORT, document.getElementById('portIn').value.trim() || '8080');
+  }catch(_){}
+}
+async function startSrv(){
+  saveInputs();
+  const p = P(); if(!p){ alert('Plugin Android belum siap'); return; }
+  const dbUrl = document.getElementById('dbUrl').value.trim();
+  if(!dbUrl){ alert('Isi DATABASE_URL Neon dulu!'); return; }
+  await p.startServer({
+    databaseUrl: dbUrl,
+    accessKey: document.getElementById('accKey').value.trim(),
+    port: parseInt(document.getElementById('portIn').value || '8080', 10) || 8080
+  });
+  setTimeout(refreshStatus, 600);
+}
+async function stopSrv(){
+  const p = P(); if(!p) return;
+  await p.stopServer();
+  setTimeout(refreshStatus, 400);
+}
+async function fixBattery(){
+  const p = P(); if(p) await p.openBatterySettings();
+}
+function copyIp(){
+  const txt = document.getElementById('ipBox').textContent;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alert('Disalin: '+txt)).catch(()=>{});
+}
+async function refreshStatus(){
+  const p = P(); if(!p) return;
+  try{
+    const st = await p.getStatus();
+    const b = document.getElementById('stBadge');
+    b.textContent = st.running ? 'AKTIF' : 'MATI';
+    b.className = 'badge ' + (st.running ? 'on' : 'off');
+    document.getElementById('ipBox').textContent = 'http://' + (st.localIp || '127.0.0.1') + ':' + (st.port || 8080);
+    document.getElementById('batBtn').style.display = st.batteryOptimized ? 'block' : 'none';
+    const lb = document.getElementById('logBox');
+    lb.textContent = (st.logs && st.logs.length) ? st.logs.join('\n') : 'Belum ada log.';
+    lb.scrollTop = lb.scrollHeight;
+  }catch(_){}
+}
+loadSaved();
+setInterval(refreshStatus, 2000);
+setTimeout(refreshStatus, 300);
+</script>
+</body>
+</html>
